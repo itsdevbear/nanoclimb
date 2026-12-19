@@ -34,3 +34,18 @@ pub use error::{Error, Result};
 pub use plan::{Direction, HintTier, Plan, SwarmMode, select_hint_tier};
 pub use referee::{RefereeCheckRecord, min_context_tokens_before_referee};
 pub use runner::{IslandState, LegRecord, RunState};
+
+static HOST_SUBCOMMAND: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+/// Tells the library that it runs as a subcommand of another program, such as `nanocode climb`.
+///
+/// The worker's `nanoclimb-eval` shim then calls `<this executable> <subcommand> worker-eval`, and
+/// the workers run this executable unless `--nc` or `$NANOCLIMB_NC` names another one. Call it
+/// once, before [`dispatch`].
+pub fn embed(subcommand: &'static str) {
+    let _already_set = HOST_SUBCOMMAND.set(subcommand);
+}
+
+pub(crate) fn host_subcommand() -> Option<&'static str> {
+    HOST_SUBCOMMAND.get().copied()
+}

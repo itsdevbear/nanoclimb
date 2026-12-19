@@ -211,6 +211,11 @@ pub(crate) fn resolve_nanocode_binary(explicit: Option<&Path>) -> PathBuf {
     {
         return PathBuf::from(from_env);
     }
+    if crate::host_subcommand().is_some()
+        && let Ok(exe) = std::env::current_exe()
+    {
+        return exe;
+    }
     if command_exists_on_path("nanocode") {
         return PathBuf::from("nanocode");
     }

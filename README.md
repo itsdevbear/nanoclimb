@@ -141,6 +141,19 @@ usage:
 
 ---
 
+## Embedding in Another Binary
+
+A host program can run NanoClimb from one of its own subcommands instead of installing the `nanoclimb` binary:
+
+```rust
+nanoclimb::embed("climb"); // once, before dispatch
+nanoclimb::dispatch(args, &mut stdout, &mut stderr)?;
+```
+
+After `embed`, the worker's `nanoclimb-eval` shim calls `<host executable> climb worker-eval ...`, and the host executable is the default worker binary when `--nc` and `$NANOCLIMB_NC` are not set.
+
+---
+
 ## `nanocode` Workspace Compatibility & Testing
 
 NanoClimb is written in `#![forbid(unsafe_code)]` Rust 2024 (`rust-version = "1.97"`, `clippy::pedantic`) and depends **only** on `serde` and `serde_json` (`default-features = false`). Moving this crate into `bin/nanoclimb` inside the [`nanocode`](https://github.com/nanocodexyz/nanocode) workspace requires only switching package metadata and `serde` / `serde_json` in `Cargo.toml` to `.workspace = true`.
