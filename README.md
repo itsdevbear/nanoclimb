@@ -141,16 +141,23 @@ usage:
 
 ---
 
-## Embedding in Another Binary
+## Running Inside a Host Program
 
-A host program can run NanoClimb from one of its own subcommands instead of installing the `nanoclimb` binary:
+A host program, such as nanocode's `/climb`, can run NanoClimb on a thread of its own process instead of installing the `nanoclimb` binary:
 
 ```rust
-nanoclimb::embed("climb"); // once, before dispatch
-nanoclimb::dispatch(args, &mut stdout, &mut stderr)?;
+nanoclimb::embed("__climb-eval");                       // once
+nanoclimb::progress::clear_stop();
+nanoclimb::progress::set_sink(Some(Arc::new(|line: &str| show(line))));
+let result = nanoclimb::dispatch(args, &mut out, &mut err);
+nanoclimb::progress::set_sink(None);
 ```
 
-After `embed`, the worker's `nanoclimb-eval` shim calls `<host executable> climb worker-eval ...`, and the host executable is the default worker binary when `--nc` and `$NANOCLIMB_NC` are not set.
+- `progress::set_sink` gives the host each progress line in place of stderr. With a sink set, the run never reads stdin for a confirmation.
+- `progress::request_stop` ends each worker's process group within one poll of its event stream and makes `dispatch` return `Error::Stopped`.
+- `embed(callback)`: a worker scores a candidate by starting an executable. After `embed`, the `nanoclimb-eval` shim starts `<host executable> <callback> --ipc-dir DIR [candidate]`, and the host answers that argument with `dispatch` on `worker-eval` and the arguments after it. The host executable is also the default worker binary when `--nc` and `$NANOCLIMB_NC` are not set.
+
+The sink and the stop request belong to the process: one run at a time. The `nanoclimb` command line does not use them and behaves as before.
 
 ---
 
