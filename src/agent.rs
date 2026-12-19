@@ -346,9 +346,12 @@ fn build_exec_command(req: &AgentTurnRequest<'_, '_, '_>) -> Command {
         command.env("PATH", merged_path);
     }
     if let Some(home) = req.isolated_home {
+        if !home.shared_login {
+            command
+                .env("NANOCODE_HOME", &home.nanocode_home)
+                .env("CLAUDE_CONFIG_DIR", &home.claude_config_dir);
+        }
         command
-            .env("NANOCODE_HOME", &home.nanocode_home)
-            .env("CLAUDE_CONFIG_DIR", &home.claude_config_dir)
             .env("TMPDIR", &home.tmp_dir)
             .env("TMP", &home.tmp_dir)
             .env("TEMP", &home.tmp_dir);

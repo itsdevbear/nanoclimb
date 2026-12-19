@@ -31,6 +31,22 @@ pub struct IsolatedAgentHome {
     pub nanocode_home: PathBuf,
     pub claude_config_dir: PathBuf,
     pub tmp_dir: PathBuf,
+    /// The worker uses the host's `NANOCODE_HOME` and `CLAUDE_CONFIG_DIR`. Only `TMPDIR` is its own.
+    pub shared_login: bool,
+}
+
+/// Set to `1` so workers use the host's `nanocode` home and its logins.
+///
+/// `nanocode` keeps each login in its home and refreshes it there, with one revision file for
+/// each change, so that processes that share the home agree on the current token. A copy of a
+/// login in a per-leg home has no part in that: an access-token-only copy expires mid-run, and a
+/// copy with its refresh token rotates the token and signs the host out. With this set, no
+/// login is copied and `nanocode` does the refresh itself. The price is that workers also see
+/// the host home's `AGENTS.md` and write their sessions there.
+pub const SHARED_HOME_ENV: &str = "NANOCLIMB_SHARED_HOME";
+
+fn shared_login_requested() -> bool {
+    std::env::var_os(SHARED_HOME_ENV).is_some_and(|val| val == "1" || val == "true")
 }
 
 #[derive(Clone, Debug)]
@@ -108,6 +124,15 @@ pub fn stage_isolated_agent_home(home_root: &Path) -> Result<IsolatedAgentHome> 
     fs::create_dir_all(&tmp_dir)
         .map_err(|err| Error::io("create isolated tmp_dir", &tmp_dir, err))?;
 
+    if shared_login_requested() {
+        return Ok(IsolatedAgentHome {
+            nanocode_home,
+            claude_config_dir,
+            tmp_dir,
+            shared_login: true,
+        });
+    }
+
     let real_user_home = std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .filter(|val| !val.is_empty())
@@ -150,6 +175,7 @@ pub fn stage_isolated_agent_home(home_root: &Path) -> Result<IsolatedAgentHome> 
         nanocode_home,
         claude_config_dir,
         tmp_dir,
+        shared_login: false,
     })
 }
 
